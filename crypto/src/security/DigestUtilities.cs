@@ -11,9 +11,11 @@ using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.Rosstandart;
 using Org.BouncyCastle.Asn1.TeleTrust;
 using Org.BouncyCastle.Asn1.UA;
+using Org.BouncyCastle.Asn1.UZ;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Digests;
+using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Utilities;
 using Org.BouncyCastle.Utilities.Collections;
 using Org.BouncyCastle.X509;
@@ -35,6 +37,7 @@ namespace Org.BouncyCastle.Security
             BLAKE3_256,
             DSTU7564_256, DSTU7564_384, DSTU7564_512,
             GOST3411,
+            OZMST285_TEST,
             GOST3411_2012_256, GOST3411_2012_512,
             KECCAK_224, KECCAK_256, KECCAK_288, KECCAK_384, KECCAK_512,
             MD2, MD4, MD5,
@@ -105,6 +108,7 @@ namespace Org.BouncyCastle.Security
             //AlgorithmOidMap[TeleTrusTObjectIdentifiers.RipeMD320] = "RIPEMD320";
 
             AlgorithmOidMap[CryptoProObjectIdentifiers.GostR3411] = "GOST3411";
+            AlgorithmOidMap[UZObjectIdentifiers.OzMSt285Algorithm2ParamTest] = "OZMST285_TEST";
 
             AlgorithmMap["KECCAK224"] = "KECCAK-224";
             AlgorithmMap["KECCAK256"] = "KECCAK-256";
@@ -166,6 +170,7 @@ namespace Org.BouncyCastle.Security
             Oids["RIPEMD160"] = TeleTrusTObjectIdentifiers.RipeMD160;
             Oids["RIPEMD256"] = TeleTrusTObjectIdentifiers.RipeMD256;
             Oids["GOST3411"] = CryptoProObjectIdentifiers.GostR3411;
+            Oids["OZMST285_TEST"] = UZObjectIdentifiers.OzMSt285Algorithm2ParamTest;
             Oids["SM3"] = GMObjectIdentifiers.sm3;
             Oids["BLAKE2B-160"] = MiscObjectIdentifiers.id_blake2b160;
             Oids["BLAKE2B-256"] = MiscObjectIdentifiers.id_blake2b256;
@@ -404,6 +409,7 @@ namespace Org.BouncyCastle.Security
             case DigestAlgorithm.DSTU7564_384: return new Dstu7564Digest(384);
             case DigestAlgorithm.DSTU7564_512: return new Dstu7564Digest(512);
             case DigestAlgorithm.GOST3411: return new Gost3411Digest();
+            case DigestAlgorithm.OZMST285_TEST: return new OzMSt285Algorithm2Digest(Gost28147Engine.GetSBox("D-TEST"));
             case DigestAlgorithm.GOST3411_2012_256: return new Gost3411_2012_256Digest();
             case DigestAlgorithm.GOST3411_2012_512: return new Gost3411_2012_512Digest();
             case DigestAlgorithm.KECCAK_224: return new KeccakDigest(224);

@@ -143,14 +143,9 @@ namespace Org.BouncyCastle.Crypto.Modes
                 N4 = (int)Pack.LE_To_UInt32(ofbOutV, 4);
             }
             N3 += C2;
-            N4 += C1;
-            if (N4 < C1)  // addition is mod (2**32 - 1)
-            {
-                if (N4 > 0)
-                {
-                    N4++;
-                }
-            }
+            // End-around carry, including an exact unsigned 2^32 sum.
+            ulong added = (uint)N4 + (ulong)(uint)C1;
+            N4 = unchecked((int)(uint)(added + (added >> 32)));
             Pack.UInt32_To_LE((uint)N3, ofbV, 0);
             Pack.UInt32_To_LE((uint)N4, ofbV, 4);
 
@@ -189,14 +184,9 @@ namespace Org.BouncyCastle.Crypto.Modes
                 N4 = (int)Pack.LE_To_UInt32(ofbOutV, 4);
             }
             N3 += C2;
-            N4 += C1;
-            if (N4 < C1)  // addition is mod (2**32 - 1)
-            {
-                if (N4 > 0)
-                {
-                    N4++;
-                }
-            }
+            // End-around carry, including an exact unsigned 2^32 sum.
+            ulong added = (uint)N4 + (ulong)(uint)C1;
+            N4 = unchecked((int)(uint)(added + (added >> 32)));
             Pack.UInt32_To_LE((uint)N3, ofbV, 0);
             Pack.UInt32_To_LE((uint)N4, ofbV, 4);
 

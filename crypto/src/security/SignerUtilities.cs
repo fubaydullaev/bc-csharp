@@ -12,6 +12,7 @@ using Org.BouncyCastle.Asn1.Oiw;
 using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.Rosstandart;
 using Org.BouncyCastle.Asn1.TeleTrust;
+using Org.BouncyCastle.Asn1.UZ;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Asn1.X9;
 using Org.BouncyCastle.Crypto;
@@ -454,6 +455,10 @@ namespace Org.BouncyCastle.Security
 
             AlgorithmMap["GOST-3410"] = "GOST3410";
             AlgorithmMap["GOST-3410-94"] = "GOST3410";
+            // Explicit in-memory profiles: no OID or X.509 encoding assignment.
+            AddAlgorithm(OzMSt286Algorithm1FactorySigner.PrehashName, null, true);
+            AddAlgorithm(OzMSt286Algorithm1FactorySigner.MessageName, null, true);
+
             AlgorithmMap["GOST3411WITHGOST3410"] = "GOST3410";
             AlgorithmMap["GOST3411/GOST3410"] = "GOST3410";
             AlgorithmOidMap[CryptoProObjectIdentifiers.GostR3411x94WithGostR3410x94] = "GOST3410";
@@ -463,6 +468,7 @@ namespace Org.BouncyCastle.Security
             AlgorithmMap["GOST3411WITHECGOST3410"] = "ECGOST3410";
             AlgorithmMap["GOST3411/ECGOST3410"] = "ECGOST3410";
             AlgorithmOidMap[CryptoProObjectIdentifiers.GostR3411x94WithGostR3410x2001] = "ECGOST3410";
+            AlgorithmOidMap[UZObjectIdentifiers.OzMSt286With285ParamTest] = "OZMST286WITH285-ALG2-TEST";
 
             AlgorithmMap["GOST-3410-2012-256"] = "ECGOST3410-2012-256";
             AlgorithmMap["GOST3411WITHECGOST3410-2012-256"] = "ECGOST3410-2012-256";
@@ -567,6 +573,7 @@ namespace Org.BouncyCastle.Security
 
             Oids["GOST3410"] = CryptoProObjectIdentifiers.GostR3411x94WithGostR3410x94;
             Oids["ECGOST3410"] = CryptoProObjectIdentifiers.GostR3411x94WithGostR3410x2001;
+            Oids["OZMST286WITH285-ALG2-TEST"] = UZObjectIdentifiers.OzMSt286With285ParamTest;
 
             Oids["ECGOST3410-2012-256"] = RosstandartObjectIdentifiers.id_tc26_signwithdigest_gost_3410_12_256;
             Oids["ECGOST3410-2012-512"] = RosstandartObjectIdentifiers.id_tc26_signwithdigest_gost_3410_12_512;
@@ -653,7 +660,8 @@ namespace Org.BouncyCastle.Security
             }
         }
 
-        /// <summary>The set of canonical signature algorithm names recognised by this factory.</summary>
+        /// <summary>The canonical signature names with registered object identifiers.</summary>
+        /// <remarks>Explicit transport-only names without OIDs are requested directly through GetSigner.</remarks>
         public static ICollection<string> Algorithms => CollectionUtilities.ReadOnly(Oids.Keys);
 
         /// <summary>
@@ -689,6 +697,10 @@ namespace Org.BouncyCastle.Security
 
         private static Asn1Encodable GetDefaultX509ParametersForMechanism(string mechanism)
         {
+            if (mechanism == OzMSt286Algorithm1FactorySigner.PrehashName
+                || mechanism == OzMSt286Algorithm1FactorySigner.MessageName)
+                throw new SecurityUtilityException("No X.509 profile is defined for the explicit OzMSt signer");
+
             if (mechanism == "PSSwithRSA")
             {
                 // TODO The Sha1Digest here is a default. In JCE version, the actual digest
@@ -800,6 +812,11 @@ namespace Org.BouncyCastle.Security
 
         private static ISigner GetSignerForMechanism(string mechanism)
         {
+            if (mechanism == OzMSt286Algorithm1FactorySigner.PrehashName)
+                return new OzMSt286Algorithm1FactorySigner(true);
+            if (mechanism == OzMSt286Algorithm1FactorySigner.MessageName)
+                return new OzMSt286Algorithm1FactorySigner(false);
+
             if (Platform.StartsWith(mechanism, "Ed"))
             {
                 if (mechanism.Equals("Ed25519"))
@@ -893,6 +910,12 @@ namespace Org.BouncyCastle.Security
                 return new Gost3410DigestSigner(new Gost3410Signer(), new Gost3411Digest());
             }
 
+            if (mechanism.Equals("OZMST286WITH285-ALG2-TEST"))
+            {
+                return OzMSt286Algorithm2Signer.CreateGostMessageSigner(
+                    new OzMSt285Algorithm2Digest(Gost28147Engine.GetSBox("D-TEST")));
+            }
+
             if (Platform.StartsWith(mechanism, "ECGOST3410"))
             {
                 if (mechanism.Equals("ECGOST3410"))
@@ -971,6 +994,16 @@ namespace Org.BouncyCastle.Security
             }
 
             return null;
+        }
+
+        /// <summary>Initialise with the supplied complete cipher-parameter object, without adding defaults.</summary>
+        public static ISigner InitSigner(string algorithm, bool forSigning, ICipherParameters parameters)
+        {
+            if (parameters == null)
+                throw new ArgumentNullException(nameof(parameters));
+            ISigner signer = GetSigner(algorithm);
+            signer.Init(forSigning, parameters);
+            return signer;
         }
 
         /// <summary>

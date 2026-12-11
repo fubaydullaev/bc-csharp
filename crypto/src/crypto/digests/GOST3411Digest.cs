@@ -69,7 +69,7 @@ namespace Org.BouncyCastle.Crypto.Digests
         }
 
         /// <inheritdoc/>
-        public string AlgorithmName
+        public virtual string AlgorithmName
         {
             get { return "Gost3411"; }
         }
@@ -264,10 +264,17 @@ namespace Org.BouncyCastle.Crypto.Digests
             Array.Copy(S, 0, H, 0, H.Length);
         }
 
+        protected virtual bool ProcessEmptyMessageBlock => false;
+
         private void Finish()
         {
             ulong bitCount = byteCount * 8;
             Pack.UInt64_To_LE(bitCount, L);
+
+            if (byteCount == 0 && ProcessEmptyMessageBlock)
+            {
+                processBlock(new byte[32], 0);
+            }
 
             while (xBufOff != 0)
             {
@@ -371,7 +378,7 @@ namespace Org.BouncyCastle.Crypto.Digests
         }
 
         /// <inheritdoc/>
-        public IMemoable Copy()
+        public virtual IMemoable Copy()
         {
             return new Gost3411Digest(this);
         }

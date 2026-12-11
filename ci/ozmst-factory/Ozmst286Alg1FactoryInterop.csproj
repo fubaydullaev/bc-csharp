@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework></PropertyGroup>
+  <ItemGroup><Reference Include="BouncyCastle.Cryptography"><HintPath>$(BcAssembly)</HintPath></Reference></ItemGroup>
+  <Target Name="CheckBcAssembly" BeforeTargets="ResolveReferences" Condition="!Exists('$(BcAssembly)')">
+    <Error Text="Supply -p:BcAssembly=absolute-path-to-BouncyCastle.Cryptography.dll" />
+  </Target>
+</Project>

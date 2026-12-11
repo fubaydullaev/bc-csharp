@@ -1,0 +1,51 @@
+name: Ozmst scoped compatibility
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['crypto/**', 'ci/ozmst/**', 'ci/ozmst-factory/**', '.gitattributes', '.github/workflows/ozmst.yml']
+  push:
+    paths: ['crypto/**', 'ci/ozmst/**', 'ci/ozmst-factory/**', '.gitattributes', '.github/workflows/ozmst.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  scoped:
+    name: ${{ matrix.os }} / ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, target: net6.0}
+          - {os: windows-2022, target: net6.0}
+          - {os: windows-2022, target: net461}
+          - {os: windows-2022, target: net472}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: |
+            9.0.x
+            6.0.x
+      - name: Check harness failure handling
+        run: python -m unittest discover -s ci/ozmst -p test_harness.py -v
+      - name: Build and execute scoped algorithms and target consumers
+        run: python ci/ozmst/run.py --output "${{ runner.temp }}/ozmst-csharp" --target ${{ matrix.target }}
+      - name: Retain execution evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ozmst-csharp-${{ matrix.os }}-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/ozmst-csharp/*.log
+            ${{ runner.temp }}/ozmst-csharp/*.trx
+            ${{ runner.temp }}/ozmst-csharp/validation.json
+          if-no-files-found: warn

@@ -1,0 +1,10 @@
+{
+  "scope": "Independent BE prototype factory consumer and derived 40-case oracle; no production PKI profile.",
+  "source_program_raw_sha256": "1f5b6ebe8808926e95c07a8b1ecf3cff2d112b7182b87d5c63cb9aa4da0a3451",
+  "adaptation": "Review consumer unchanged except SPDX MIT notice and LF normalization.",
+  "files": {
+    "ci/ozmst-factory/Program.cs": "bf14a5eaa5d6da420a20bcb7f422a56e7f76df47741b84e1aced113fb24dfcd8",
+    "ci/ozmst-factory/Ozmst286Alg1FactoryInterop.csproj": "8e8cba402181b0b53689f1b5b6f31ad1cac3522899ebc17a239451ec2bd18e10",
+    "crypto/test/data/ozmst/ozmst286-alg1-be-java.vec": "ec5bdd6a0efc08855aaa342d920becdc7aae980ca1066ddd2686c6517ef3a326"
+  }
+}

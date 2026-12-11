@@ -42,3 +42,24 @@
 *.rsa      binary
 *.sec      binary
 *.sig      binary
+
+# Stable checksum for the shared independent algorithm 1 fixture.
+crypto/test/data/ozmst/ozmst286-alg1.vec text eol=lf
+crypto/test/data/ozmst/ozmst286-alg1-be-java.vec text eol=lf
+
+crypto/test/data/ozmst/ozmst286-domain-entropy-1024-256.vec text eol=lf
+
+crypto/test/data/ozmst/ozmst286-domain-entropy-256-255.vec text eol=lf
+crypto/test/data/ozmst/ozmst270-key-preparation.vec text eol=lf
+crypto/test/data/ozmst/ozmst285-r-source.vec text eol=lf
+
+crypto/test/data/ozmst/ozmst285-128-kernel.vec text eol=lf
+
+crypto/test/data/ozmst/ozmst285-functional-keys.vec text eol=lf
+
+crypto/test/data/ozmst/ozmst285-checked-digest.vec text eol=lf
+
+# Reproducible standalone Ozmst CI consumer and hash-verified fixture.
+/ci/ozmst/** text eol=lf
+/ci/ozmst-factory/** text eol=lf
+/crypto/test/data/ozmst/ozmst286-alg1-be-java.vec text eol=lf

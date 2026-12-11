@@ -186,6 +186,12 @@ namespace Org.BouncyCastle.Security.Tests
                     signParams = ed448Pair.Private;
                     verifyParams = ed448Pair.Public;
                 }
+                else if (upper == "OZMST286WITH285-ALG2-TEST")
+                {
+                    // Explicit EC numerical test keys; no OzMSt production curve mapping.
+                    signParams = ecGostPair.Private;
+                    verifyParams = ecGostPair.Public;
+                }
                 else if (cipherName == "GOST3410")
                 {
                     signParams = gostPair.Private;
