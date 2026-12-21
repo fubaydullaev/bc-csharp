@@ -21,6 +21,60 @@ public static class OzMSt285Algorithm1_128Core
             process(buffers);byte[] result=new byte[32];pack(buffers[0],result,0);pack(buffers[2],result,16);return result;
         } finally { foreach(int[] buffer in buffers)if(buffer!=null)Array.Clear(buffer,0,buffer.Length); }
     }
+
+    /// <summary>Hash message blocks with explicitly serialized 32- or 64-byte trailers.
+    /// Returns only the final 16-byte state. No normative trailer encoding is selected.</summary>
+    public static byte[] DigestFramed(byte[] message, byte[] trailers, byte[] key)
+    {
+        Require16(key);
+        if (message == null || trailers == null ||
+            (trailers.Length != 32 && trailers.Length != 64))
+            throw new ArgumentException("Explicit 32- or 64-byte trailers required");
+
+        byte[] state = new byte[16], roundKey = (byte[])key.Clone(), block = new byte[16];
+        int messageBlocks = message.Length / 16 + (message.Length % 16 == 0 ? 0 : 1);
+        try
+        {
+            for (int i = 0; i < messageBlocks + trailers.Length / 16; i++)
+            {
+                Array.Clear(block, 0, block.Length);
+                if (i < messageBlocks)
+                {
+                    int offset = 16 * i;
+                    Array.Copy(message, offset, block, 0, Math.Min(16, message.Length - offset));
+                }
+                else
+                {
+                    Array.Copy(trailers, 16 * (i - messageBlocks), block, 0, 16);
+                }
+                if (i == 0)
+                {
+                    Array.Copy(block, 0, state, 0, 16);
+                }
+                else
+                {
+                    byte[] next = Transform(state, block, roundKey, key);
+                    try
+                    {
+                        Array.Copy(next, 0, state, 0, 16);
+                        Array.Copy(next, 16, roundKey, 0, 16);
+                    }
+                    finally
+                    {
+                        Array.Clear(next, 0, next.Length);
+                    }
+                }
+            }
+            return (byte[])state.Clone();
+        }
+        finally
+        {
+            Array.Clear(state, 0, state.Length);
+            Array.Clear(roundKey, 0, roundKey.Length);
+            Array.Clear(block, 0, block.Length);
+        }
+    }
+
     private static void Require16(byte[] value)
     { if(value==null||value.Length!=16)throw new ArgumentException("Expected 16 packed bytes"); }
 

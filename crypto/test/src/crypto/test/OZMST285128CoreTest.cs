@@ -43,4 +43,34 @@ namespace Org.BouncyCastle.Crypto.Tests {
             Assert.AreEqual(before,candidate);
         }
     }
+
+    [Test] public void TestExplicitTrailerFraming()
+    {
+        int count=0;
+        using(var input=SimpleTest.GetTestDataAsStream("ozmst.ozmst285-128-framed.vec"))
+        {
+            Assert.NotNull(input);
+            using(var reader=new StreamReader(input))
+            {
+                string line;
+                while ((line=reader.ReadLine())!=null)
+                {
+                    if (line.StartsWith("#")) continue;
+                    string[] f=line.Split('|');
+                    Assert.AreEqual(5,f.Length);
+                    Assert.AreEqual("F",f[0]);
+                    byte[] key=Hex.Decode(f[1]), message=Hex.Decode(f[2]), trailers=Hex.Decode(f[3]);
+                    byte[] before=(byte[])trailers.Clone();
+                    Assert.AreEqual(Hex.Decode(f[4]),OzMSt285Algorithm1_128Core.DigestFramed(message,trailers,key));
+                    Assert.AreEqual(before,trailers);
+                    count++;
+                }
+            }
+        }
+        Assert.AreEqual(96,count);
+        byte[] good=Hex.Decode("140102030405060708090a0b0c0d0e0f");
+        foreach(int length in new int[]{0,16,31,33,63,65})
+            Assert.Throws<ArgumentException>(()=>OzMSt285Algorithm1_128Core.DigestFramed(new byte[0],new byte[length],good));
+    }
+
 }}
