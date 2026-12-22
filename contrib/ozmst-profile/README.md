@@ -448,3 +448,9 @@ target-EKU matches and rejected 80 wrong-EKU, tampered certificate,
 tampered CRL or incorrect-trust cases. This is explicit synthetic
 interoperability evidence; national production profile assignment
 remains unresolved.
+
+The policy corpus now includes the signed Freshest CRL distribution
+information required by OpenSSL's native delta CRL selection. The
+regenerated corpus was tested in BC Java, BC C#, and native OpenSSL
+with both the OZmst provider and Botan cryptographic backends.
+The C# run again accepted 140 and rejected 240 cases.
