@@ -37,7 +37,7 @@ public static class LegacyHashInterop
             }
             ++count;
         }
-        if (count != 11) throw new InvalidOperationException("Unexpected fixture count");
-        Console.WriteLine("C#: 11 legacy and 11 original-policy cases passed");
+        if (count != (args.Length == 2 ? int.Parse(args[1]) : 11)) throw new InvalidOperationException("Unexpected fixture count");
+        Console.WriteLine($"C#: {count} legacy and {count} original-policy cases passed");
     }
 }
