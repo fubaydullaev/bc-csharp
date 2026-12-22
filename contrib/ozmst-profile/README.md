@@ -429,3 +429,22 @@ References:
 - https://spaceknowladge.com/index.php/JOISR/article/view/6421
 - https://spaceknowladge.com/index.php/JOISR/article/view/6420
 - https://project.tris.uz/doc-list/226
+
+## C# PKIX path and CRL interoperability
+
+The C# runner supplies public synthetic OZmst explicit-profile certificate
+and CRL implementations to the standard Bouncy Castle PKIX engine.
+Signature verification uses the selected explicit curve, digest table,
+key encoding and signature encoding. The OID associations are confined
+to the test adapter. The normal certificate parsing, RFC 5280 name and
+policy constraints, trust anchor, usage selection, and direct, delta and
+indirect CRL processing run through the Bouncy Castle PKIX engine.
+
+    dotnet run --project PolicyInterop.csproj -p:BCAssembly=/path/to/BouncyCastle.Cryptography.dll -- multi-cases.vec policy-cases.vec
+
+The corpus was exported from the Java policy suite, with 120 accepted
+and 160 rejected path cases. The C# run additionally accepted 20
+target-EKU matches and rejected 80 wrong-EKU, tampered certificate,
+tampered CRL or incorrect-trust cases. This is explicit synthetic
+interoperability evidence; national production profile assignment
+remains unresolved.
