@@ -8,16 +8,28 @@ namespace Org.BouncyCastle.Crypto.Digests
     /// </summary>
     public class OzMSt285Algorithm2Digest : Gost3411Digest
     {
+        private readonly bool m_emptyMessageBlock;
+
         public OzMSt285Algorithm2Digest(byte[] sBox)
-            : base(CheckSBox(sBox))
+            : this(sBox, true)
         {
         }
 
-        public OzMSt285Algorithm2Digest(OzMSt285Algorithm2Digest other) : base(other) {}
+        /// <summary>Set emptyMessageBlock to false for the legacy E-IMZO two-trailer rule.</summary>
+        public OzMSt285Algorithm2Digest(byte[] sBox, bool emptyMessageBlock)
+            : base(CheckSBox(sBox))
+        {
+            m_emptyMessageBlock = emptyMessageBlock;
+        }
+
+        public OzMSt285Algorithm2Digest(OzMSt285Algorithm2Digest other) : base(other)
+        {
+            m_emptyMessageBlock = other.m_emptyMessageBlock;
+        }
 
         public override string AlgorithmName => "OZMST285-ALG2-EXPLICIT";
 
-        protected override bool ProcessEmptyMessageBlock => true;
+        protected override bool ProcessEmptyMessageBlock => m_emptyMessageBlock;
 
         public override Org.BouncyCastle.Utilities.IMemoable Copy()
         {
