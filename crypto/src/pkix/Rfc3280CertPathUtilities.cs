@@ -1006,10 +1006,20 @@ namespace Org.BouncyCastle.Pkix
                     // (j)
                     ProcessCrlJ(validityDate, crl, cert, certStatus);
 
-                    // (k)
+                    // Do not let a removal in the delta erase a permanent
+                    // revocation from the matching authenticated base.
                     if (certStatus.IsRevoked && certStatus.Reason == CrlReason.RemoveFromCrl)
                     {
-                        certStatus.SetUnrevoked();
+                        var prior = new CrlCertStatus();
+                        ProcessCrlJ(validityDate, crl, cert, prior);
+                        if (prior.IsRevoked && prior.Reason != CrlReason.CertificateHold)
+                        {
+                            certStatus.SetRevoked(prior.RevocationDate.Value, prior.ReasonCode);
+                        }
+                        else
+                        {
+                            certStatus.SetUnrevoked();
+                        }
                     }
 
                     // update reasons mask

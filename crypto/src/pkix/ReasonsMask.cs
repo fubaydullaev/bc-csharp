@@ -7,10 +7,10 @@ namespace Org.BouncyCastle.Pkix
     /// </summary>
     internal sealed class ReasonsMask
     {
-        /// <summary>Value with all revocation reasons flags set.</summary>
+        /// <summary>All defined revocation reasons. The unused bit is not a reason to cover.</summary>
         internal static readonly int AllReasons = ReasonFlags.AACompromise | ReasonFlags.AffiliationChanged |
             ReasonFlags.CACompromise | ReasonFlags.CertificateHold | ReasonFlags.CessationOfOperation |
-            ReasonFlags.KeyCompromise | ReasonFlags.PrivilegeWithdrawn | ReasonFlags.Unused | ReasonFlags.Superseded;
+            ReasonFlags.KeyCompromise | ReasonFlags.PrivilegeWithdrawn | ReasonFlags.Superseded;
 
         private int m_reasons;
 

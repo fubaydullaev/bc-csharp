@@ -41,7 +41,7 @@ public static class OzMSt285Algorithm1_128Core
                 if (i < messageBlocks)
                 {
                     int offset = 16 * i;
-                    Array.Copy(message, offset, block, 0, Math.Min(16, message.Length - offset));
+                    Array.Copy(message, offset, block, 0, System.Math.Min(16, message.Length - offset));
                 }
                 else
                 {

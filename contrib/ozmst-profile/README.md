@@ -477,3 +477,38 @@ without the link and an unrelated, current same-name CRL with its signer
 must both fail CRL verification under the old anchor. The unrelated CA
 also has a positive path check under its own anchor. The diagnostic checks
 use the English messages of the tested BC C# build.
+
+### Replacement CRL signers and linked delta lists
+
+Use a fresh build of the C# fork. The test project references the
+existing process-local synthetic OZmSt profile adapter. No national
+algorithm parameters are inferred. The input is the same public DER
+inventory used in the Botan and OpenSSL forks. Each of its 20 rows
+starts with the pinned CA, untrusted CA link and leaf, then 34 signed
+CRLs. The fixed validation instant is 2026-12-22 00:00 UTC.
+
+    dotnet run --project rotation/LinkedInterop.csproj -p:BCAssembly=/path/to/BouncyCastle.Cryptography.dll -- multi-cases.vec linked-lists.vec
+    dotnet run --project rotation/LinkedInterop.csproj -p:BCAssembly=/path/to/BouncyCastle.Cryptography.dll -- multi-cases.vec linked-lists.vec --reverse
+
+The runner calls the PKIX engine separately for the CA link and leaf.
+It groups supplied evidence by Authority Key Identifier and requires
+each complete group to pass. This is an explicit test policy for direct
+same-name issuers. The ordinary first-applicable-list API can stop once
+it has full reason coverage, so a clean list from one key can obscure
+a different key's list. The dual-target and all-groups requirement is
+implemented in this runner. Never treat a key identifier as an anchor.
+
+The library changes cover three independent decisions. Reason coverage
+excludes the reserved unused bit. Candidate delta lists are filtered by
+authority identifier before verification, with signature and issuer
+checks still applied to the selected list. A permanent revocation in the
+base survives a conflicting removeFromCRL entry. Removing certificateHold
+remains supported. The cross-key hold test also supplies both lists
+to a single native PKIX call and requires a certificateHold result.
+
+Both orders passed 760 cases including 120 valid results, 260 revoked
+signers and 200 revoked leaves. Other negatives include missing links,
+wrong keys, incomplete reason coverage and invalid deltas. The tests
+check the target index and the English revocation diagnostic of the
+tested build. Regenerate the signed data with prepare_botan_delta.py
+--rollover in the Botan fork. Keep synthetic IDs separate from production.

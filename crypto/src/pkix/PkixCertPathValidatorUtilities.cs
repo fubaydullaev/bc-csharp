@@ -836,6 +836,19 @@ namespace Org.BouncyCastle.Pkix
             var deltaCrls = PkixCrlUtilities.ImplFindCrls(deltaSelect, pkixParams, validityDate);
             RetainDeltaCrls(deltaCrls);
 
+            // A CA can change keys without changing its issuer name. A delta for
+            // another key is not a candidate for this base. ProcessCrlC still
+            // requires both identifiers and rechecks equality after verification.
+            var baseAuthority = X509ExtensionUtilities.GetAuthorityKeyIdentifier(completeCrl);
+            if (baseAuthority != null)
+            {
+                deltaCrls.RemoveWhere(candidate =>
+                {
+                    var deltaAuthority = X509ExtensionUtilities.GetAuthorityKeyIdentifier(candidate);
+                    return deltaAuthority != null && !baseAuthority.Equals(deltaAuthority);
+                });
+            }
+
             /*
              * TODO[pkix] Implement CRLDP fallback?
              */
