@@ -454,3 +454,26 @@ information required by OpenSSL's native delta CRL selection. The
 regenerated corpus was tested in BC Java, BC C#, and native OpenSSL
 with both the OZmst provider and Botan cryptographic backends.
 The C# run again accepted 140 and rejected 240 cases.
+
+### Same-name CA rotation and complete CRLs
+
+Use PolicyInterop's test assembly and synthetic algorithm profiles with
+two independent isolated EJBCA rotations. Follow the EJBCA fork's
+VerifyRotationRevocation instructions for both runs. The first directory
+contains old.pem, new.pem, link.der (old key certifies replacement),
+PreviousLeaf.pem, CurrentLeaf.pem, initial.crl, before.crl and after.crl.
+The second directory supplies new.pem, CurrentLeaf.pem and before.crl.
+Use the same subject DN across runs and overlapping validity intervals.
+Only public synthetic artifacts are needed.
+
+    dotnet run --project rotation/RotationInterop.csproj -p:BCAssembly=/path/to/BouncyCastle.Cryptography.dll -- multi-cases.vec LINKED_DIRECTORY UNRELATED_DIRECTORY
+
+The test fixes validation time to the final CRL's thisUpdate. Each path
+has one anchor. The old leaf passes with its original CRL, then with
+the replacement CRL and a link signed by the old root. The new CRL
+after key compromise must reject the old leaf at index 0 for that reason.
+The current leaf passes both replacement CRLs. A self-signed replacement
+without the link and an unrelated, current same-name CRL with its signer
+must both fail CRL verification under the old anchor. The unrelated CA
+also has a positive path check under its own anchor. The diagnostic checks
+use the English messages of the tested BC C# build.
