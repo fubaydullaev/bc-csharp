@@ -512,3 +512,13 @@ wrong keys, incomplete reason coverage and invalid deltas. The tests
 check the target index and the English revocation diagnostic of the
 tested build. Regenerate the signed data with prepare_botan_delta.py
 --rollover in the Botan fork. Keep synthetic IDs separate from production.
+
+## Named CRL rollover
+
+The offline named-lists.vec corpus covers 41 checks per synthetic profile
+(820 total). Only the original issuer is pinned. Cases include a same-name
+replacement key, delegated CRL signing, independent signer status, named
+distribution points, reason coverage and delta lists. Run NamedInterop with multi-cases.vec and named-lists.vec. For 240 additional checks pass multi-cases.vec issuer-controls.vec --issuer-controls instead. These exercise issuer inheritance, repeated serials, malformed issuer markers and unsupported critical entry extensions.
+
+The fixtures use public test keys and reserved names. They establish no
+production parameter assignments or hardware compatibility.

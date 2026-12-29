@@ -452,7 +452,7 @@ namespace Org.BouncyCastle.Pkix
 
             if (crl_entry.HasExtensions)
             {
-                CheckCrlEntryCriticalExtensions(crl_entry, "CRL entry has unsupported critical extensions.");
+                CheckCrlEntryCriticalExtensions(crl_entry, "CRL entry has unsupported critical extensions.", isIndirect);
 
                 try
                 {
@@ -491,28 +491,48 @@ namespace Org.BouncyCastle.Pkix
          */
         private static X509CrlEntry GetIndirectCrlEntry(X509Crl crl, BigInteger serialNumber, X509Name certIssuer)
         {
-            X509CrlEntry serialEntry = crl.GetRevokedCertificate(serialNumber);
-            if (serialEntry == null || certIssuer.Equivalent(GetEntryIssuer(crl, serialEntry), true))
-                return serialEntry;
-
-            ISet<X509CrlEntry> entries = crl.GetRevokedCertificates();
-            if (entries == null)
-                return null;
-
-            foreach (var entry in entries)
+            // Interpret issuer changes in signed order, including entries
+            // whose serial does not match the target (RFC 5280 5.3.3).
+            X509Name issuer = crl.IssuerDN;
+            X509CrlEntry match = null;
+            foreach (var entry in crl.CertificateList.GetRevokedCertificateEnumeration())
             {
-                if (serialNumber.Equals(entry.SerialNumber) && certIssuer.Equivalent(GetEntryIssuer(crl, entry), true))
-                    return entry;
+                if (entry.Extensions != null)
+                {
+                    foreach (var oid in entry.Extensions.GetCriticalExtensionOids())
+                    {
+                        if (!X509Extensions.CertificateIssuer.Equals(oid))
+                            throw new Exception("Unsupported critical extension on indirect CRL entry.");
+                    }
+                }
+                var marker = entry.Extensions?.GetExtension(X509Extensions.CertificateIssuer);
+                if (marker != null)
+                {
+                    if (!marker.IsCritical)
+                        throw new Exception("Non-critical certificateIssuer in indirect CRL.");
+
+                    issuer = null;
+                    foreach (var name in GeneralNames.GetInstance(marker.GetParsedValue()).GetNames())
+                    {
+                        if (name.TagNo != GeneralName.DirectoryName)
+                            continue;
+                        var next = X509Name.GetInstance(name.Name);
+                        if (issuer != null && !issuer.Equivalent(next, true))
+                            throw new Exception("Ambiguous indirect CRL entry issuer.");
+                        issuer = next;
+                    }
+                    if (issuer == null)
+                        throw new Exception("Missing indirect CRL issuer directoryName.");
+                }
+                if (entry.UserCertificate.HasValue(serialNumber) && certIssuer.Equivalent(issuer, true))
+                {
+                    if (match != null)
+                        throw new Exception("Duplicate indirect CRL issuer and serial.");
+                    match = new X509CrlEntry(entry, issuer);
+                }
             }
-
-            return null;
+            return match;
         }
-
-        /// <summary>
-        /// Return the issuer of the certificate an entry of an indirect CRL applies to.
-        /// </summary>
-        private static X509Name GetEntryIssuer(X509Crl crl, X509CrlEntry entry) =>
-            entry.GetCertificateIssuer() ?? crl.IssuerDN;
 
         /**
          * Return the next working key inheriting DSA parameters if necessary.
@@ -1091,17 +1111,17 @@ namespace Org.BouncyCastle.Pkix
             }
         }
 
-        internal static void CheckCrlEntryCriticalExtensions(X509CrlEntry crlEntry, string exceptionMessage)
+        internal static void CheckCrlEntryCriticalExtensions(X509CrlEntry crlEntry, string exceptionMessage,
+            bool indirect = false)
         {
-            /*
-             * In Java the 'hasUnsupportedCriticalExtension' method may also need to be called, since 'crlEntry' might
-             * be a third-party implementation with unknown extension support. We only expect our own X509CrlEntry,
-             * which doesn't support any critical extensions (as is also the case with the BC provider implementation).
-             */
-
             var extensions = crlEntry.CrlEntry.Extensions;
-            if (extensions != null && extensions.HasAnyCriticalExtensions())
-                throw new Exception(exceptionMessage);
+            if (extensions == null)
+                return;
+            foreach (var oid in extensions.GetCriticalExtensionOids())
+            {
+                if (!indirect || !X509Extensions.CertificateIssuer.Equals(oid))
+                    throw new Exception(exceptionMessage);
+            }
         }
 
         internal static PkixPolicyNode FindValidPolicy(IEnumerable<PkixPolicyNode> policyNodes, string policy)

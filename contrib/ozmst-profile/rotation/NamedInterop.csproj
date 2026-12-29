@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <StartupObject>NamedInterop</StartupObject>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../PolicyInterop.cs" />
+    <Compile Include="NamedInterop.cs" />
+    <Reference Include="BouncyCastle.Cryptography">
+      <HintPath>$(BCAssembly)</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
