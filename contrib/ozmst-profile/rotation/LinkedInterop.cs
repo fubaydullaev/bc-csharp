@@ -145,9 +145,12 @@ public static class LinkedInterop
             Test("Contradictory partition", "CONFLICT", true, 9, 10, 11);
             Test("Last partition before conflict", "CONFLICT", true, 10, 9, 11);
             Test("Duplicate partition", "VERIFIED", true, 9, 9, 10);
+            Test("Conflicting delta entries", "CONFLICT", true, 3, 4, 5);
+            Test("Conflicting partition deltas", "CONFLICT", true, 9, 10, 14, 15);
+            Test("Repeated delta release", "VERIFIED", true, 35, 36, 36);
             profiles++;
         }
-        if (profiles != 20 || checkedCases != 820 || permitted != 140 ||
+        if (profiles != 20 || checkedCases != 880 || permitted != 160 ||
             signerRevocations != 260 || leafRevocations != 200)
             throw new InvalidDataException($"Unexpected inventory: {profiles}, {checkedCases}, {permitted}, {signerRevocations}");
         Console.WriteLine($"{checkedCases} checks, {permitted} valid, {signerRevocations} revoked signers, {leafRevocations} revoked leaves");

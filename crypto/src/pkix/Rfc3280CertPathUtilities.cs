@@ -865,26 +865,63 @@ namespace Org.BouncyCastle.Pkix
             throw new Exception("Cannot verify CRL.", lastException);
         }
 
-        internal static X509Crl ProcessCrlH(HashSet<X509Crl> deltaCrls, AsymmetricKeyParameter key)
+        private static void CheckSignedConflicts(X509Crl crl, IEnumerable<X509Crl> crls,
+            AsymmetricKeyParameter key, int index)
+        {
+            var number = crl.GetExtensionValue(X509Extensions.CrlNumber);
+            if (number != null)
+            {
+                var scope = crl.GetExtensionValue(X509Extensions.IssuingDistributionPoint);
+                foreach (var other in crls)
+                {
+                    if (ReferenceEquals(crl, other) ||
+                        !number.Equals(other.GetExtensionValue(X509Extensions.CrlNumber)) ||
+                        !object.Equals(scope, other.GetExtensionValue(X509Extensions.IssuingDistributionPoint)) ||
+                        !crl.IssuerDN.Equivalent(other.IssuerDN, true) ||
+                        Arrays.AreEqual(crl.GetTbsCertList(), other.GetTbsCertList()))
+                        continue;
+
+                    try
+                    {
+                        PkixCertPathValidatorUtilities.CheckCrlCriticalExtensions(other,
+                            "CRL contains unsupported critical extensions.");
+                        if (!other.IsSignatureValid(key))
+                            continue;
+                    }
+                    catch (Exception e) when (!(e is PkixCertPathValidatorException))
+                    {
+                        // Unverifiable evidence cannot establish a signed conflict.
+                        continue;
+                    }
+                    throw new PkixCertPathValidatorException("Conflicting signed CRLs", null, index);
+                }
+            }
+        }
+
+        internal static X509Crl ProcessCrlH(HashSet<X509Crl> deltaCrls, AsymmetricKeyParameter key, int index = -1)
         {
             Exception lastException = null;
+            X509Crl selected = null;
             foreach (X509Crl crl in deltaCrls)
             {
                 try
                 {
                     crl.Verify(key);
-                    return crl;
                 }
                 catch (Exception e)
                 {
                     lastException = e;
+                    continue;
                 }
+
+                CheckSignedConflicts(crl, deltaCrls, key, index);
+                selected ??= crl;
             }
 
-            if (lastException != null)
+            if (selected == null && lastException != null)
                 throw new Exception("Cannot verify delta CRL.", lastException);
 
-            return null;
+            return selected;
         }
 
         /**
@@ -983,34 +1020,7 @@ namespace Org.BouncyCastle.Pkix
                     ProcessCrlB2(dp, cert, crl);
 
                     // Check before a clean list can exhaust the reasons mask.
-                    var number = crl.GetExtensionValue(X509Extensions.CrlNumber);
-                    if (number != null)
-                    {
-                        var scope = crl.GetExtensionValue(X509Extensions.IssuingDistributionPoint);
-                        foreach (var other in crls)
-                        {
-                            if (ReferenceEquals(crl, other) ||
-                                !number.Equals(other.GetExtensionValue(X509Extensions.CrlNumber)) ||
-                                !object.Equals(scope, other.GetExtensionValue(X509Extensions.IssuingDistributionPoint)) ||
-                                !crl.IssuerDN.Equivalent(other.IssuerDN, true) ||
-                                Arrays.AreEqual(crl.GetTbsCertList(), other.GetTbsCertList()))
-                                continue;
-
-                            try
-                            {
-                                PkixCertPathValidatorUtilities.CheckCrlCriticalExtensions(other,
-                                    "CRL contains unsupported critical extensions.");
-                                if (!other.IsSignatureValid(key))
-                                    continue;
-                            }
-                            catch (Exception e) when (!(e is PkixCertPathValidatorException))
-                            {
-                                // Unverifiable evidence cannot establish a signed conflict.
-                                continue;
-                            }
-                            throw new PkixCertPathValidatorException("Conflicting signed CRLs", null, index);
-                        }
-                    }
+                    CheckSignedConflicts(crl, crls, key, index);
 
                     if (pkixParams.IsUseDeltasEnabled)
                     {
@@ -1019,7 +1029,7 @@ namespace Org.BouncyCastle.Pkix
 
                         // we only want one valid delta CRL
                         // (h)
-                        var deltaCrl = ProcessCrlH(deltaCrls, key);
+                        var deltaCrl = ProcessCrlH(deltaCrls, key, index);
                         if (deltaCrl != null)
                         {
                             PkixCertPathValidatorUtilities.CheckCrlCriticalExtensions(deltaCrl,
