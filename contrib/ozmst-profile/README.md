@@ -515,8 +515,10 @@ tested build. Regenerate the signed data with prepare_botan_delta.py
 
 ## Named CRL rollover
 
-The offline named-lists.vec corpus covers 41 checks per synthetic profile
-(820 total). Only the original issuer is pinned. Cases include a same-name
+The offline named-lists.vec corpus covers 51 checks per synthetic profile
+(1020 total). Both orders exercise conflicting signed indirect lists
+(complete, delta and reason partitions), duplicate copies and wrong-key
+alternatives. Conflict cases require the specific provider diagnostic. Only the original issuer is pinned. Cases include a same-name
 replacement key, delegated CRL signing, independent signer status, named
 distribution points, reason coverage and delta lists. Run NamedInterop with multi-cases.vec and named-lists.vec. For 240 additional checks pass multi-cases.vec issuer-controls.vec --issuer-controls instead. These exercise issuer inheritance, repeated serials, malformed issuer markers and unsupported critical entry extensions.
 

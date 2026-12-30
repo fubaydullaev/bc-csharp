@@ -44,7 +44,8 @@ public static class NamedInterop
                     }
                     catch (PkixCertPathValidatorException ex)
                     {
-                        outcome = ex.Message.StartsWith("Certificate revocation after ", StringComparison.Ordinal)
+                        outcome = ex.Message.Contains("Conflicting signed CRLs", StringComparison.Ordinal) ? "conflict" :
+                            ex.Message.StartsWith("Certificate revocation after ", StringComparison.Ordinal)
                             ? "revoked" : "reject";
                         diagnostic = ex.Index + " " + ex.Message;
                         break;
@@ -85,6 +86,16 @@ public static class NamedInterop
                 Test("No replacement", 2, new int[] {  }, new[] { 7, 11 }, "reject", 2);
                 Test("Revoked replacement", 2, new int[] { 1 }, new[] { 8, 11 }, "revoked", 1);
                 Test("Delta revoked replacement", 2, new int[] { 1 }, new[] { 7, 29, 11 }, "revoked", 1);
+                Test("Forward Complete", 3, new int[] { 1, 4 }, new int[] { 7, 9, 18, 19 }, "conflict", 3);
+                Test("Reverse Complete", 3, new int[] { 1, 4 }, new int[] { 19, 18, 9, 7 }, "conflict", 3);
+                Test("Forward Delta", 3, new int[] { 1, 4 }, new int[] { 7, 9, 18, 21, 22 }, "conflict", 3);
+                Test("Reverse Delta", 3, new int[] { 1, 4 }, new int[] { 22, 21, 18, 9, 7 }, "conflict", 3);
+                Test("Forward Partition", 3, new int[] { 1, 4 }, new int[] { 7, 9, 25, 26, 27 }, "conflict", 3);
+                Test("Reverse Partition", 3, new int[] { 1, 4 }, new int[] { 27, 26, 25, 9, 7 }, "conflict", 3);
+                Test("Forward Duplicate", 3, new int[] { 1, 4 }, new int[] { 7, 9, 18, 18 }, "valid", 3);
+                Test("Reverse Duplicate", 3, new int[] { 1, 4 }, new int[] { 18, 18, 9, 7 }, "valid", 3);
+                Test("Forward Wrong key alternative", 3, new int[] { 1, 4 }, new int[] { 7, 9, 18, 28 }, "valid", 3);
+                Test("Reverse Wrong key alternative", 3, new int[] { 1, 4 }, new int[] { 28, 18, 9, 7 }, "valid", 3);
                 Test("Indirect complete", 3, new int[] { 1, 4 }, new[] { 7, 9, 18 }, "valid", 3);
                 Test("Indirect complete revoked", 3, new int[] { 1, 4 }, new[] { 7, 9, 19 }, "revoked", 3);
                 Test("Other issuer serial collision", 3, new int[] { 1, 4 }, new[] { 7, 9, 20 }, "valid", 3);
@@ -119,6 +130,6 @@ public static class NamedInterop
             groups++;
         }
         Console.WriteLine($"{checks} named rollover checks, {failures} unexpected outcomes");
-        if (checks != (controls ? 240 : 820) || groups != 20 || failures != 0) throw new InvalidDataException("Invalid named rollover results");
+        if (checks != (controls ? 240 : 1020) || groups != 20 || failures != 0) throw new InvalidDataException("Invalid named rollover results");
     }
 }
