@@ -94,6 +94,7 @@ public static class LinkedInterop
                     }
                 }
                 if (!checkedBase || valid != (expected == "VERIFIED")
+                    || detail.Contains("Conflicting signed CRLs", StringComparison.Ordinal) != (expected == "CONFLICT")
                     || signerRevoked != (expected == "CRL_SIGNER_REVOKED")
                     || leafRevoked != (expected == "CERT_IS_REVOKED")
                     || (!valid && detail.Length == 0))
@@ -141,9 +142,12 @@ public static class LinkedInterop
             Test("Signer hold release", "VERIFIED", true, 35, 36);
             Test("Original list cannot mask failed delta", "CRL_INVALID_DELTA", true, 18, 3, 16);
             Test("Second partition CA revocation", "CRL_SIGNER_REVOKED", true, 9, 10, 33);
+            Test("Contradictory partition", "CONFLICT", true, 9, 10, 11);
+            Test("Last partition before conflict", "CONFLICT", true, 10, 9, 11);
+            Test("Duplicate partition", "VERIFIED", true, 9, 9, 10);
             profiles++;
         }
-        if (profiles != 20 || checkedCases != 760 || permitted != 120 ||
+        if (profiles != 20 || checkedCases != 820 || permitted != 140 ||
             signerRevocations != 260 || leafRevocations != 200)
             throw new InvalidDataException($"Unexpected inventory: {profiles}, {checkedCases}, {permitted}, {signerRevocations}");
         Console.WriteLine($"{checkedCases} checks, {permitted} valid, {signerRevocations} revoked signers, {leafRevocations} revoked leaves");

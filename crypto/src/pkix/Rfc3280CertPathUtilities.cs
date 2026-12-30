@@ -982,6 +982,36 @@ namespace Org.BouncyCastle.Pkix
                     // (b) (2)
                     ProcessCrlB2(dp, cert, crl);
 
+                    // Check before a clean list can exhaust the reasons mask.
+                    var number = crl.GetExtensionValue(X509Extensions.CrlNumber);
+                    if (number != null)
+                    {
+                        var scope = crl.GetExtensionValue(X509Extensions.IssuingDistributionPoint);
+                        foreach (var other in crls)
+                        {
+                            if (ReferenceEquals(crl, other) ||
+                                !number.Equals(other.GetExtensionValue(X509Extensions.CrlNumber)) ||
+                                !object.Equals(scope, other.GetExtensionValue(X509Extensions.IssuingDistributionPoint)) ||
+                                !crl.IssuerDN.Equivalent(other.IssuerDN, true) ||
+                                Arrays.AreEqual(crl.GetTbsCertList(), other.GetTbsCertList()))
+                                continue;
+
+                            try
+                            {
+                                PkixCertPathValidatorUtilities.CheckCrlCriticalExtensions(other,
+                                    "CRL contains unsupported critical extensions.");
+                                if (!other.IsSignatureValid(key))
+                                    continue;
+                            }
+                            catch (Exception e) when (!(e is PkixCertPathValidatorException))
+                            {
+                                // Unverifiable evidence cannot establish a signed conflict.
+                                continue;
+                            }
+                            throw new PkixCertPathValidatorException("Conflicting signed CRLs", null, index);
+                        }
+                    }
+
                     if (pkixParams.IsUseDeltasEnabled)
                     {
                         // get delta CRLs
